@@ -1,0 +1,85 @@
+﻿## Interface: 11509, 16001 20506, 30405, 38002, 40402, 50503, 50504, 50505, 120005, 120007, 120100
+## Title: <BGLite> |cff00BFFF木瓜版|r
+## Notes: /bglite or /gbg
+## IconTexture: Interface\AddOns\BGLite_MG\Media\icon\icon.tga
+## Author: CQZS (Lite)
+## LoadOnDemand: 0
+## SavedVariables: BiaoGe, WAImporterDB, TuanJian
+## Version: 3.2.1
+
+Locales\zhCN.lua
+Locales\zhTW.lua
+Locales\enUS.lua
+
+Templates.xml
+Libs\embeds.xml
+Core\DB\DB.xml
+Core\function1.lua
+Core\function2.lua
+Core\FBUI\FBUI.xml
+
+Core\Module\History.lua
+Core\Module\Receive.lua
+Core\Module\DuiZhang.lua
+Core\Module\FilterClassItem.lua
+Core\Module\Shopping.lua
+
+Core\Handbook\Boss.lua
+Core\Handbook\ICC.lua
+
+Core\TongBao\ZhangDan.lua
+Core\TongBao\LiuPai.lua
+Core\TongBao\XiaoFei.lua
+Core\TongBao\QianKuan.lua
+Core\TongBao\Channel.lua
+
+Core\BiaoGe.lua
+
+Core\Module\RoleOverview.lua
+Core\Module\ClearBiaoGe.lua
+Core\Module\ItemLib.lua
+Core\Module\Loot.lua
+Core\Module\AuctionMSG.lua
+Core\Module\Report.lua
+Core\Module\WhoHistory.lua
+Core\Module\MeetingHorn.lua
+Core\Module\Welcome.lua
+Core\Module\Dungeon.lua
+Core\Module\AtlasLoot.lua
+Core\Module\InfoBar.lua
+Core\Module\AuctionWA.lua
+Core\Module\BidIncrement.lua
+Core\Module\AuctionWAEvent.lua
+Core\Module\Auction.lua
+Core\Module\AuctionReadiness.lua
+Core\Module\AuctionPreset.lua
+Core\Module\AuctionLog.lua
+Core\Module\BestPrice.lua
+Core\Module\Trade.lua
+Core\Module\TradeHistory.lua
+Core\Module\MailHistory.lua
+Core\Module\SendMail.lua
+Core\Module\FenG.lua
+Core\Module\ChannelHistory.lua
+Core\Module\ItemOutTime.lua
+Core\Module\QuickAccounting.lua
+Core\Module\CommerceAuthority_Vanilla.lua
+Core\Module\Map.lua
+Core\Module\BoardReceiver.lua
+Core\Module\ItemTooltip.lua
+Core\Module\SimplifyTooltip.lua
+Core\Module\hooks.lua
+Core\Options.lua
+Locales\Overview.lua
+Core\Module\Overview.lua
+Core\Module\OverviewDB.lua
+Core\Module\OverviewDB2.lua
+Libs\EnchantData\Enchant.lua
+Core\Module\OverviewFunction.lua
+Core\Module\OverviewEquip.lua
+Core\Module\OverviewBag.lua
+Core\Module\OverviewCore.lua
+Core\Module\OverviewSave.lua
+Core\Module\OverviewSort.lua
+Core\Module\OverviewOptions.lua
+Core\Module\OverviewIcon.lua
