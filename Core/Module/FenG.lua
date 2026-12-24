@@ -28,6 +28,7 @@ local function GetOptions()
     if options.showMoney == nil then options.showMoney = true end
     if options.broadcastDetails == nil then options.broadcastDetails = true end
     if options.broadcastUnsold == nil then options.broadcastUnsold = false end
+    if options.broadcastParties == nil then options.broadcastParties = true end
     if options.broadcastPlayers == nil then options.broadcastPlayers = false end
     return options
 end
@@ -640,13 +641,13 @@ function BG.GetFenGReport()
     if not result then return end
     local options = GetOptions()
     local messages = {}
-    AddReportLine(messages, L["———分金账单———"])
-    AddReportLine(messages, format(L["表格：%s"], BG.GetFBinfo(FB, "shortName")))
-    AddReportLine(messages, format(L["总收入：%s金"], BG.FormatFenGMoney(result.totalIncome)))
-    AddReportLine(messages, format(L["总支出：%s金，净收入：%s金"], BG.FormatFenGMoney(result.totalExpenses),
-        BG.FormatFenGMoney(result.netIncome)))
-    AddReportLine(messages, format(L["人数：%s，人均：%s"], result.participants,
-        BG.FormatFenGMoney(result.theoreticalWage)))
+    AddReportLine(messages, BG.STC_w1(L["———分金账单———"]))
+    AddReportLine(messages, BG.STC_w1(format(L["表格：%s"], BG.GetFBinfo(FB, "shortName"))))
+    AddReportLine(messages, BG.STC_g1(format(L["总收入：%s金"], BG.FormatFenGMoney(result.totalIncome))))
+    AddReportLine(messages, BG.STC_r1(format(L["总支出：%s金"], BG.FormatFenGMoney(result.totalExpenses))))
+    AddReportLine(messages, BG.STC_b1(format(L["净收入：%s金"], BG.FormatFenGMoney(result.netIncome))))
+    AddReportLine(messages, BG.STC_y1(format(L["人数：%s人"], result.participants)))
+    AddReportLine(messages, BG.STC_y1(format(L["人均：%s金"], BG.FormatFenGMoney(result.theoreticalWage))))
 
     if options.broadcastUnsold then
         local unsold = {}
@@ -662,7 +663,7 @@ function BG.GetFenGReport()
             end
         end
         if #unsold > 0 then
-            AddReportLine(messages, L["———流拍物品———"])
+            AddReportLine(messages, BG.STC_w1(L["———流拍物品———"]))
             for i = 1, #unsold, 2 do
                 AddReportLine(messages, unsold[i] .. (unsold[i + 1] and "，" .. unsold[i + 1] or ""))
             end
@@ -670,19 +671,28 @@ function BG.GetFenGReport()
     end
 
     if options.broadcastDetails then
-        AddReportLine(messages, L["———补贴/支出明细———"])
+        local hasExpenses
         for _, expense in ipairs(result.expenses) do
             if expense.money ~= 0 then
-                if #expense.recipients == 0 then
-                    AddReportLine(messages, format(L["%s：%s金"], expense.name, BG.FormatFenGMoney(expense.money)))
-                else
-                    local shares = {}
-                    for _, name in ipairs(expense.recipients) do
-                        tinsert(shares, format("%s=%s", BG.SPN(name), BG.FormatFenGMoney(expense.shares[name] or 0)))
-                    end
-                    for i = 1, #shares, 4 do
-                        AddReportLine(messages, format(L["%s：%s金（%s）"], expense.name, BG.FormatFenGMoney(expense.money),
-                            table.concat(shares, "，", i, min(i + 3, #shares))))
+                hasExpenses = true
+                break
+            end
+        end
+        if hasExpenses then
+            AddReportLine(messages, BG.STC_w1(L["———补贴/支出明细———"]))
+            for _, expense in ipairs(result.expenses) do
+                if expense.money ~= 0 then
+                    if #expense.recipients == 0 then
+                        AddReportLine(messages, BG.STC_g1(format(L["%s：%s金"], expense.name, BG.FormatFenGMoney(expense.money))))
+                    else
+                        local shares = {}
+                        for _, name in ipairs(expense.recipients) do
+                            tinsert(shares, format("%s=%s", BG.SPN(name), BG.FormatFenGMoney(expense.shares[name] or 0)))
+                        end
+                        for i = 1, #shares, 4 do
+                            AddReportLine(messages, BG.STC_g1(format(L["%s：%s金（%s）"], expense.name,
+                                BG.FormatFenGMoney(expense.money), table.concat(shares, "，", i, min(i + 3, #shares)))))
+                        end
                     end
                 end
             end
@@ -693,33 +703,35 @@ function BG.GetFenGReport()
             local money = tonumber(fineBoss["jine" .. i]) or 0
             if money ~= 0 then
                 if not hasFine then
-                    AddReportLine(messages, L["———罚款明细———"])
-                    AddReportLine(messages, format(L["总罚款：%s金（工资内扣）"], BG.FormatFenGMoney(result.fineIncome)))
+                    AddReportLine(messages, BG.STC_r1(L["———罚款明细———"]))
+                    AddReportLine(messages, BG.STC_r1(format(L["总罚款：%s金（工资内扣）"], BG.FormatFenGMoney(result.fineIncome))))
                     hasFine = true
                 end
-                AddReportLine(messages, format("%s %s %s金", fineBoss["zhuangbei" .. i] or L["罚款"],
-                    fineBoss["maijia" .. i] or L["未知买家"], BG.FormatFenGMoney(money)))
+                AddReportLine(messages, BG.STC_r1(format("%s %s %s金", fineBoss["zhuangbei" .. i] or L["罚款"],
+                    fineBoss["maijia" .. i] or L["未知买家"], BG.FormatFenGMoney(money))))
             end
         end
     end
 
-    AddReportLine(messages, L["———小队分金———"])
-    for _, party in ipairs(result.parties) do
-        if #party.members > 0 then
-            AddReportLine(messages, format(L["%s队：%s金（工资%s，补贴%s）"], party.id, BG.FormatFenGMoney(party.total),
-                BG.FormatFenGMoney(party.wage), BG.FormatFenGMoney(party.subsidies)))
+    if options.broadcastParties then
+        AddReportLine(messages, BG.STC_w1(L["———小队分金———"]))
+        for _, party in ipairs(result.parties) do
+            if #party.members > 0 then
+                AddReportLine(messages, BG.STC_y1(format(L["%s队：%s金（工资%s，补贴%s）"], party.id,
+                    BG.FormatFenGMoney(party.total), BG.FormatFenGMoney(party.wage), BG.FormatFenGMoney(party.subsidies))))
+            end
         end
     end
     if options.broadcastPlayers then
-        AddReportLine(messages, L["———个人分金明细———"])
+        AddReportLine(messages, BG.STC_w1(L["———个人分金明细———"]))
         for _, player in ipairs(result.players) do
             if player.fine > 0 then
-                AddReportLine(messages, format(L["%s：工资%s - 罚款%s + 补贴%s = %s金"], BG.SPN(player.name),
+                AddReportLine(messages, BG.STC_b1(format(L["%s：工资%s - 罚款%s + 补贴%s = %s金"], BG.SPN(player.name),
                     BG.FormatFenGMoney(player.wage), BG.FormatFenGMoney(player.fine),
-                    BG.FormatFenGMoney(player.subsidies), BG.FormatFenGMoney(player.total)))
+                    BG.FormatFenGMoney(player.subsidies), BG.FormatFenGMoney(player.total))))
             else
-                AddReportLine(messages, format(L["%s：工资%s + 补贴%s = %s金"], BG.SPN(player.name),
-                    BG.FormatFenGMoney(player.wage), BG.FormatFenGMoney(player.subsidies), BG.FormatFenGMoney(player.total)))
+                AddReportLine(messages, BG.STC_b1(format(L["%s：工资%s + 补贴%s = %s金"], BG.SPN(player.name),
+                    BG.FormatFenGMoney(player.wage), BG.FormatFenGMoney(player.subsidies), BG.FormatFenGMoney(player.total))))
             end
         end
     end
@@ -1436,7 +1448,10 @@ local function CreateFenGUI()
     frame.broadcastDetails = CreateCheck(frame, L["奖罚/补贴明细"], { "LEFT", frame.broadcastUnsold, "RIGHT", 70, 0 }, function(checked)
         GetOptions().broadcastDetails = checked
     end)
-    frame.broadcastPlayers = CreateCheck(frame, L["个人分金明细"], { "LEFT", frame.broadcastDetails, "RIGHT", 115, 0 }, function(checked)
+    frame.broadcastParties = CreateCheck(frame, L["小队分金"], { "LEFT", frame.broadcastDetails, "RIGHT", 115, 0 }, function(checked)
+        GetOptions().broadcastParties = checked
+    end)
+    frame.broadcastPlayers = CreateCheck(frame, L["个人分金明细"], { "LEFT", frame.broadcastParties, "RIGHT", 75, 0 }, function(checked)
         GetOptions().broadcastPlayers = checked
     end)
 
@@ -1518,6 +1533,7 @@ local function CreateFenGUI()
         frame.channelDropDown.Refresh()
         frame.broadcastUnsold:SetChecked(options.broadcastUnsold)
         frame.broadcastDetails:SetChecked(options.broadcastDetails)
+        frame.broadcastParties:SetChecked(options.broadcastParties)
         frame.broadcastPlayers:SetChecked(options.broadcastPlayers)
         if frame.allocationFrame:IsShown() then frame.allocationFrame:Refresh() end
     end

@@ -2222,6 +2222,11 @@ do
     L["大理石"] = true
     L["黑夜"] = true
     L["现代深色"] = true
+    L["总支出：%s金"] = true
+    L["净收入：%s金"] = true
+    L["人数：%s人"] = true
+    L["人均：%s金"] = true
+    L["小队分金"] = true
     L["总额"] = true
     L["每人"] = true
     L["每人%s金 × %s人 = %s金"] = true

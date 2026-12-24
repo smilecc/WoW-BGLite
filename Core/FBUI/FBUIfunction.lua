@@ -273,12 +273,14 @@ function BG.FBTitleUI(FB, t)
     version:SetPoint("TOPLEFT", preWidget, "TOPLEFT", 70, 0)
     version:SetFont(BIAOGE_TEXT_FONT, fontsize, "OUTLINE")
     version:SetTextColor(RGB(BG.y2))
-    version:SetText(BG.fakuanIsFirst[FB] and t == Maxt[FB] and L["事由"] or L["装备"])
+    local isModeColumn = t == Maxt[FB]
+    local itemHeader = BG.fakuanIsFirst[FB] and isModeColumn and L["事由"] or L["装备"]
+    if isModeColumn then itemHeader = L["名称"] end
+    version:SetText(itemHeader)
     preWidget = version
     p.preWidget0 = version
 
     local version = parent:CreateFontString()
-    local isModeColumn = t == Maxt[FB]
     version:SetPoint("TOPLEFT", preWidget, "TOPLEFT", BG.zhuangbeiWidth + (isModeColumn and 23 or 5), 0)
     version:SetFont(BIAOGE_TEXT_FONT, fontsize, "OUTLINE")
     version:SetTextColor(RGB(BG.y2))
@@ -2254,10 +2256,16 @@ function BG.FBZhiChuZongLanUI(FB)
     if not BiaoGe[FB]["boss" .. Maxb[FB] + 1]["zhuangbei3"] then
         BG.Frame[FB]["boss" .. Maxb[FB] + 1]["zhuangbei3"]:SetText(L["DPS补贴"])
     end
-    if BG.IsWLK then
-        if not BiaoGe[FB]["boss" .. Maxb[FB] + 1]["zhuangbei4"] then
-            BG.Frame[FB]["boss" .. Maxb[FB] + 1]["zhuangbei4"]:SetText(L["放鱼补贴"])
-        end
+    local expenseData = BiaoGe[FB]["boss" .. Maxb[FB] + 1]
+    local expenseFrame = BG.Frame[FB]["boss" .. Maxb[FB] + 1]
+    if expenseData["zhuangbei4"] == L["放鱼补贴"] and not expenseData["zhuangbei5"] then
+        expenseFrame["zhuangbei5"]:SetText(L["放鱼补贴"])
+        expenseFrame["zhuangbei4"]:SetText(L["指挥补贴"])
+    elseif not expenseData["zhuangbei4"] then
+        expenseFrame["zhuangbei4"]:SetText(L["指挥补贴"])
+    end
+    if BG.IsWLK and not expenseData["zhuangbei5"] then
+        expenseFrame["zhuangbei5"]:SetText(L["放鱼补贴"])
     end
     -- 设置支出颜色：绿
     for i = 1, BG.GetMaxi(FB, Maxb[FB] + 1), 1 do
