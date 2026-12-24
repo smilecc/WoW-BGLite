@@ -679,7 +679,7 @@ BG.Init(function()
         -- 背景材质透明度
         do
             local name = "alpha"
-            BG.options[name .. "reset"] = 0.8
+            BG.options[name .. "reset"] = 1
             if not BiaoGe.options[name] then
                 if BiaoGe.Alpha then
                     BiaoGe.options[name] = BiaoGe.Alpha
@@ -732,7 +732,8 @@ BG.Init(function()
         -- 背景材质
         do
             local name = "bg"
-            BG.options[name .. "reset"] = "0.01,0.01,0.01,0.8"
+            local modernTexture = "Interface/AddOns/BGLite_MG/Media/textures/modern-bg.tga"
+            BG.options[name .. "reset"] = modernTexture
             BiaoGe.options[name] = BiaoGe.options[name] or BG.options[name .. "reset"]
             if BiaoGe.options[name] == "0,0,0,0.8" then
                 BiaoGe.options[name] = "0.01,0.01,0.01,0.8"
@@ -743,8 +744,13 @@ BG.Init(function()
                     BiaoGe.options["alpha"] = .8
                 end
             end)
+            BG.Once("modernUI", 20261225, function()
+                BiaoGe.options[name] = modernTexture
+                BiaoGe.options["alpha"] = 1
+            end)
 
             local table = {
+                { tex = modernTexture, name = L["现代深色"], alpha = 1 },
                 { tex = "Interface/FrameGeneral/UI-Background-Rock", name = L["岩石"], alpha = 1 },
                 { tex = "Interface/FrameGeneral/UI-Background-Marble", name = L["大理石"], alpha = 1 },
                 { tex = "0.01,0.01,0.01,0.8", name = L["黑夜"], },
@@ -753,9 +759,10 @@ BG.Init(function()
 
             local function SetTex(v, setAlpha)
                 if strfind(v, "/") or strfind(v, "\\") or not strfind(v, ",") then
-                    BG.MainFrame.Bg:SetTexture(v, "REPEAT", "REPEAT")
-                    BG.MainFrame.Bg:SetHorizTile(true)
-                    BG.MainFrame.Bg:SetVertTile(true)
+                    local isModern = v == modernTexture
+                    BG.MainFrame.Bg:SetTexture(v, isModern and "CLAMP" or "REPEAT", isModern and "CLAMP" or "REPEAT")
+                    BG.MainFrame.Bg:SetHorizTile(not isModern)
+                    BG.MainFrame.Bg:SetVertTile(not isModern)
 
                     if setAlpha then
                         local a = 1
@@ -2333,7 +2340,7 @@ BG.Init(function()
         -- 显示模型
         do
             local name = "model"
-            BG.options[name .. "reset"] = 1
+            BG.options[name .. "reset"] = 0
             BiaoGe.options[name] = BiaoGe.options[name] or BG.options[name .. "reset"]
             if BiaoGe.options["model"] ~= 1 then
                 for i, model in ipairs(BG.bossModels) do
@@ -2350,6 +2357,9 @@ BG.Init(function()
             local f = O.CreateCheckButton(name, L["显示BOSS模型"], biaoge, 15, height - h, ontext)
             BG.options["button" .. name] = f
             f:HookScript("OnClick", function()
+                if f:GetChecked() and #BG.bossModels == 0 then
+                    securecall(BG.CreateBossModel)
+                end
                 if f:GetChecked() then
                     for i, model in ipairs(BG.bossModels) do
                         model:Show()

@@ -2883,7 +2883,7 @@ function BG.FindDropdownItem(dropdown, text)
     end
 end
 
-local r, g, b = GetClassColor(select(2, UnitClass("player")))
+local r, g, b = RGB(BG.b1)
 local borderAlpha = 1
 function BG.CreateButton(parent, dark)
     local alpha = dark and 1 or .7

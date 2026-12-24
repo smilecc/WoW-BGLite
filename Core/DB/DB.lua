@@ -54,13 +54,13 @@ do
     BG.Movetable = {}
     BG.options = {}
     BG.dropDown = LibBG:Create_UIDropDownMenu(nil, UIParent)
-    BG.onEnterAlpha = 0.1
-    BG.highLightAlpha = 0.2
-    BG.otherEditAlpha = 0.3
+    BG.onEnterAlpha = 0.14
+    BG.highLightAlpha = 0.24
+    BG.otherEditAlpha = 0.35
     BG.scrollStep = 80
-    BG.borderAlpha = .5
+    BG.borderAlpha = .65
     BG.ver = "v" .. GetAddOnMetadata(AddonName, "Version")
-    BG.BG = "|cff00BFFF<BiaoGe>|r "
+    BG.BG = "|cff38BDF8<BiaoGe>|r "
     BG.rareIcon = "|A:nameplates-icon-elite-silver:0:0|a"
     BG.iconTexCoord = { .07, .93, .07, .93 }
     BG.zaxiang = {} -- 杂项如果太多，则需要换列
@@ -910,94 +910,54 @@ do
 
     -- 颜色
     do
-        BG.b1 = "00BFFF"
+        BG.b1 = "38BDF8"
         function BG.STC_b1(text)
-            if text then
-                local t
-                t = "|cff" .. "00BFFF" .. text .. "|r"
-                return t
-            end
+            if text then return "|cff" .. BG.b1 .. text .. "|r" end
         end
 
-        BG.r1 = "FF0000"
+        BG.r1 = "F87171"
         function BG.STC_r1(text)
-            if text then
-                local t
-                t = "|cff" .. "FF0000" .. text .. "|r"
-                return t
-            end
+            if text then return "|cff" .. BG.r1 .. text .. "|r" end
         end
 
-        BG.r2 = "FF1493"
+        BG.r2 = "FB7185"
         function BG.STC_r2(text)
-            if text then
-                local t
-                t = "|cff" .. "FF1493" .. text .. "|r"
-                return t
-            end
+            if text then return "|cff" .. BG.r2 .. text .. "|r" end
         end
 
-        BG.r3 = "FF69B4"
+        BG.r3 = "F472B6"
         function BG.STC_r3(text)
-            if text then
-                local t
-                t = "|cff" .. "FF69B4" .. text .. "|r"
-                return t
-            end
+            if text then return "|cff" .. BG.r3 .. text .. "|r" end
         end
 
-        BG.g1 = "00FF00"
+        BG.g1 = "34D399"
         function BG.STC_g1(text)
-            if text then
-                local t
-                t = "|cff" .. "00FF00" .. text .. "|r"
-                return t
-            end
+            if text then return "|cff" .. BG.g1 .. text .. "|r" end
         end
 
-        BG.g2 = "40c040"
+        BG.g2 = "6EE7B7"
         function BG.STC_g2(text)
-            if text then
-                local t
-                t = "|cff" .. "40c040" .. text .. "|r"
-                return t
-            end
+            if text then return "|cff" .. BG.g2 .. text .. "|r" end
         end
 
-        BG.y1 = "FFFF00"
-        function BG.STC_y1(text) -- yellow
-            if text then
-                local t
-                t = "|cff" .. "FFFF00" .. text .. "|r"
-                return t
-            end
+        BG.y1 = "FBBF24"
+        function BG.STC_y1(text)
+            if text then return "|cff" .. BG.y1 .. text .. "|r" end
         end
 
-        BG.y2 = "FFD100"
-        function BG.STC_y2(text) -- gold
-            if text then
-                local t
-                t = "|cff" .. "FFD100" .. text .. "|r"
-                return t
-            end
+        BG.y2 = "F59E0B"
+        function BG.STC_y2(text)
+            if text then return "|cff" .. BG.y2 .. text .. "|r" end
         end
 
-        BG.w1 = "FFFFFF"
-        function BG.STC_w1(text) -- 白色
-            if text then
-                local t
-                t = "|cff" .. "FFFFFF" .. text .. "|r"
-                return t
-            end
+        BG.w1 = "F8FAFC"
+        function BG.STC_w1(text)
+            if text then return "|cff" .. BG.w1 .. text .. "|r" end
         end
 
-        BG.dis = "808080"
-        function BG.STC_dis(text) -- 灰色
-            if text then
-                local t
-                t = "|cff" .. "808080" .. text .. "|r"
-                return t
-            end
+        BG.dis = "94A3B8"
+        function BG.STC_dis(text)
+            if text then return "|cff" .. BG.dis .. text .. "|r" end
         end
     end
 

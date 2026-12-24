@@ -2209,6 +2209,7 @@ do
     L["岩石"] = "Rocks"
     L["大理石"] = "Marble"
     L["黑夜"] = "Black"
+    L["现代深色"] = "Modern Dark"
     L["皇帝的新衣"] = "Emperor's New Clothes"
     L["背景材质"] = "Background Texture "
     L["日常任务"] = "Everyday Quests "

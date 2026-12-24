@@ -2221,6 +2221,7 @@ do
     L["岩石"] = true
     L["大理石"] = true
     L["黑夜"] = true
+    L["现代深色"] = true
     L["皇帝的新衣"] = true
     L["背景材质"] = true
     L["日常任务"] = true

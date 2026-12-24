@@ -39,7 +39,7 @@ BG.Init(function()
             edgeFile = "Interface/ChatFrame/ChatFrameBackground",
             edgeSize = 1,
         })
-        BG.MainFrame:SetBackdropBorderColor(GetClassRGB(nil, "player", BG.borderAlpha))
+        BG.MainFrame:SetBackdropBorderColor(RGB(BG.b1, BG.borderAlpha))
         local savedPoint = BiaoGe.point[BG.MainFrame:GetName()]
         if savedPoint then
             BG.MainFrame:SetPoint(savedPoint[1], UIParent, savedPoint[3], savedPoint[4], savedPoint[5])
@@ -51,7 +51,7 @@ BG.Init(function()
         BG.MainFrame:SetToplevel(true)
         BG.MainFrame.IsForbidden = nil
 
-        local r, g, b = GetClassRGB(nil, "player")
+        local r, g, b = RGB(BG.b1)
         local l = BG.MainFrame:CreateLine()
         l:SetColorTexture(r, g, b, BG.borderAlpha)
         l:SetStartPoint("TOPLEFT", 1, -21)
@@ -868,7 +868,14 @@ BG.Init(function()
             BG.CreateFBUI(FB, "FB")
             BG.HopeUI(FB)
         end
-        securecall(BG.CreateBossModel)
+        BG.options["modelreset"] = 0
+        BiaoGe.options["model"] = BiaoGe.options["model"] or 0
+        BG.Once("modelDefaultOff", 20261225, function()
+            BiaoGe.options["model"] = 0
+        end)
+        if BiaoGe.options["model"] == 1 then
+            securecall(BG.CreateBossModel)
+        end
         if not BG.IsRetail then
             securecall(BG.HopeDaoChuUI)
         end
@@ -1475,7 +1482,7 @@ BG.Init(function()
             [BG.ZongLanMainFrameTabNum] = "ZongLan",
         }
 
-        local r, g, b = GetClassRGB(nil, "player")
+        local r, g, b = RGB(BG.b1)
         local blackup = CreateColor(.3, .3, .3, .7)
         local blackdown = CreateColor(0, 0, 0, .7)
         local classColorup = CreateColor(r, g, b, .7)
