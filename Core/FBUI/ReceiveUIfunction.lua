@@ -213,8 +213,8 @@ function BG.ReceiveDiSeUI(FB, t, b, bb, i, ii)
     BG.ReceiveFrameDs[FB .. 1]["boss" .. BossNum(FB, b, t)]["ds" .. i] = textrue
 end
 
-------------------支出、总览、工资------------------
-function BG.ReceiveZhiChuZongLanGongZiUI(FB)
+------------------支出、总览------------------
+function BG.ReceiveZhiChuZongLanUI(FB)
     -- 设置支出颜色：绿
     for i = 1, BG.GetMaxi(FB, Maxb[FB] + 1), 1 do
         if BG.ReceiveFrame[FB]["boss" .. Maxb[FB] + 1]["zhuangbei" .. i] then
@@ -227,10 +227,5 @@ function BG.ReceiveZhiChuZongLanGongZiUI(FB)
     for i = 1, 3, 1 do
         BG.ReceiveFrame[FB]["boss" .. Maxb[FB] + 2]["zhuangbei" .. i]:SetTextColor(RGB("EE82EE"))
         BG.ReceiveFrame[FB]["boss" .. Maxb[FB] + 2]["jine" .. i]:SetTextColor(RGB("EE82EE"))
-    end
-    -- 设置工资颜色：蓝
-    for i = 4, 5, 1 do
-        BG.ReceiveFrame[FB]["boss" .. Maxb[FB] + 2]["zhuangbei" .. i]:SetTextColor(RGB("00BFFF"))
-        BG.ReceiveFrame[FB]["boss" .. Maxb[FB] + 2]["jine" .. i]:SetTextColor(RGB("00BFFF"))
     end
 end

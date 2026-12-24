@@ -133,5 +133,5 @@ function BG.CreateFBUI(FB, type)
         BG["BossNameUI"](FB, t, b, nil, nil, nil, GetFrameName(type))
     end
 
-    BG[type .. "ZhiChuZongLanGongZiUI"](FB)
+    BG[type .. "ZhiChuZongLanUI"](FB)
 end

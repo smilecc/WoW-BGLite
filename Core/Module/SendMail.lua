@@ -1784,7 +1784,7 @@ local function RoadSendMail()
             wipe(buttons)
             local FB = BG.FB1
             local Maxb = BG.Maxb
-            local money = tonumber(BG.Frame[FB]["boss" .. Maxb[FB] + 2]["jine" .. 5]:GetText()) or 0
+            local money = tonumber(BG.GetWages(FB)) or 0
             CreateButton(L["单人工资"], money)
             local i = 1
             while BG.Frame[FB]["boss" .. Maxb[FB] + 1]["zhuangbei" .. i] do

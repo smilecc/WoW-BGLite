@@ -1107,62 +1107,6 @@ BG.Init(function()
             GetItemInfo(itemID) -- 提前缓存
         end
 
-        -- 工资抹零
-        do
-            local name = "moLing"
-
-            local FB = BG.FB1
-
-            local function OnClick(self)
-                if self:GetChecked() then
-                    BiaoGe.options[self.name] = 1
-                else
-                    BiaoGe.options[self.name] = 0
-                end
-                for i, FB in ipairs(BG.FBtable) do
-                    BG.Frame[FB]["boss" .. Maxb[FB] + 2]["jine5"]:SetText(BG.GetWages())
-                    BG.Frame[FB]["boss" .. Maxb[FB] + 2]["jine5"]:SetCursorPosition(0)
-                end
-                BG.PlaySound(1)
-            end
-            local function OnEnter(self)
-                GameTooltip:SetOwner(self.Text, "ANCHOR_TOPLEFT", 0, 0)
-                GameTooltip:ClearLines()
-                GameTooltip:AddLine(self.Text:GetText(), 1, 1, 1, true)
-                GameTooltip:AddLine(L["抹去工资小数点"], 1, 0.82, 0, true)
-                GameTooltip:Show()
-            end
-            local function OnLeave(self)
-                GameTooltip:Hide()
-            end
-
-            local bt = CreateFrame("CheckButton", nil, BG["Frame" .. FB]["scrollFrame" .. Maxb[FB] + 2].owner, "ChatConfigCheckButtonTemplate")
-            bt:SetSize(25, 25)
-            bt.Text:SetFont(BIAOGE_TEXT_FONT, 15, "OUTLINE")
-            bt.Text:SetText(L["工资抹零"])
-            bt.Text:SetTextColor(RGB(BG.b1))
-            bt.Text:ClearAllPoints()
-            bt.Text:SetHeight(20)
-            bt.Text:SetPoint("TOPLEFT", bt:GetParent(), "BOTTOMLEFT", 3, 0)
-            bt:SetPoint("LEFT", bt.Text, "RIGHT", 0, -1)
-            bt:SetHitRectInsets(-bt.Text:GetWidth(), 0, 0, 0)
-            bt.name = name
-            if BiaoGe.options[name] == 1 then
-                bt:SetChecked(true)
-            else
-                bt:SetChecked(false)
-            end
-            bt:SetScript("OnClick", OnClick)
-            bt:SetScript("OnEnter", OnEnter)
-            bt:SetScript("OnLeave", OnLeave)
-
-            function BG.UpdateMoLingButton()
-                local FB = BG.FB1
-                bt:SetParent(BG["Frame" .. FB]["scrollFrame" .. Maxb[FB] + 2].owner)
-                bt.Text:ClearAllPoints()
-                bt.Text:SetPoint("TOPLEFT", bt:GetParent(), "BOTTOMLEFT", 3, -1)
-            end
-        end
     end
     ----------难度选择菜单----------
     if not BG.onlyOneHard then
@@ -1344,7 +1288,6 @@ BG.Init(function()
                 LibBG:UIDropDownMenu_SetText(BG.HopeSenddropDown[FB], BG.HopeSendTable[BiaoGe["HopeSendChannel"]])
             end
 
-            BG.UpdateMoLingButton()
             if BG.FenGMainFrame and BG.FenGMainFrame:IsShown() and BG.RefreshFenG then
                 BG.RefreshFenG(FB)
             end

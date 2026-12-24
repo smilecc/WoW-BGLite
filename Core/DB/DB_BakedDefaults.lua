@@ -134,7 +134,6 @@ BG.BAKED_DEFAULTS = {
         ["mapIconScale"] = 1,
         ["mapScale"] = 0.75,
         ["miniMap"] = 1,
-        ["moLing"] = 1,
         ["model"] = 0,
         ["mouseFK"] = 1,
         ["mouseHistoryMoney"] = 1,

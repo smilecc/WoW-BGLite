@@ -97,7 +97,7 @@ function BG.IsErrorSendChannel()
     end
 end
 
--- 总览和工资
+-- 总览
 local function ZongLan(onClick, tbl1, tbl2)
     local FB = BG.FB1
     local tbl1 = tbl1 or {}
@@ -137,54 +137,6 @@ local function ZongLan(onClick, tbl1, tbl2)
             table.insert(tbl2, { text })
         end
     end
-
-    local text
-    if onClick then
-        text = format(L["< 工 %s 资 >"], BG.SetRaidTargetingIcons(onClick, "fangkuai"))
-    else
-        text = "|cffffffff" .. format(L["< 工 %s 资 >"], BG.SetRaidTargetingIcons(onClick, "fangkuai")) .. RN
-    end
-    table.insert(tbl1, text)
-    table.insert(tbl2, { text })
-
-
-    local text
-    if onClick then
-        text = BG.Frame[FB]["boss" .. b]["zhuangbei4"]:GetText() .. L["："] ..
-            BG.Frame[FB]["boss" .. b]["jine4"]:GetText() .. L["人"]
-    else
-        text = "|cff00BFFF" .. BG.Frame[FB]["boss" .. b]["zhuangbei4"]:GetText() .. L["："] ..
-            BG.Frame[FB]["boss" .. b]["jine4"]:GetText() .. L["人"] .. RN
-    end
-    table.insert(tbl1, text)
-    table.insert(tbl2, { text })
-
-
-    local text
-    local name = BG.Frame[FB]["boss" .. b]["zhuangbei5"]:GetText()
-    local gz = BG.Frame[FB]["boss" .. b]["jine5"]:GetText()
-    if onClick then
-        text = name .. L["："] .. gz
-    else
-        text = "|cff00BFFF" .. name .. L["："] .. BG.FormatNumber(gz, 5) .. RN
-    end
-    table.insert(tbl1, text)
-    table.insert(tbl2, { text })
-
-    gz = tonumber(gz)
-    local gzTeam = BG.FormatNumber(gz * 5, 5)
-    gz = BG.FormatNumber(gz, 5)
-    local text
-    local name = L["小队工资"] .. L["："]
-    if onClick then
-        text = name .. gzTeam
-        -- text = gz .. " x 5 = " .. gzTeam
-    else
-        text = "|cff00BFFF" .. name .. gzTeam .. RN
-        -- text = "|cff00BFFF" .. gz .. " x 5 = " .. gzTeam .. RN
-    end
-    table.insert(tbl1, text)
-    table.insert(tbl2, { text })
 
     return tbl1, tbl2
 end
@@ -249,6 +201,18 @@ local function FaKuan(onClick, tbl1, tbl2)
     return tbl1, tbl2
 end
 
+local function GetExpenseDisplayMoney(FB, row, jine)
+    local text = jine:GetText()
+    if BG.GetFenGExpenseInfo then
+        local info = BG.GetFenGExpenseInfo(FB, row)
+        if info and info.mode == "each" then
+            return format(L["每人%s金 × %s人 = %s金"], BG.FormatFenGMoney(info.perPerson), info.count,
+                BG.FormatFenGMoney(info.total))
+        end
+    end
+    return text
+end
+
 local function ZhiChu(onClick, tbl1, tbl2)
     local FB = BG.FB1
     local tbl1 = tbl1 or {}
@@ -262,11 +226,12 @@ local function ZhiChu(onClick, tbl1, tbl2)
         local jine = BG.Frame[FB]["boss" .. b]["jine" .. i]
         if zhuangbei then
             if tonumber(jine:GetText()) and tonumber(jine:GetText()) ~= 0 then
+                local jineText = GetExpenseDisplayMoney(FB, i, jine)
                 local text
                 if onClick then
-                    text = zhuangbei:GetText() .. " " .. jine:GetText()
+                    text = zhuangbei:GetText() .. " " .. jineText
                 else
-                    text = num .. ". " .. "|cff00FF00" .. zhuangbei:GetText() .. " " .. jine:GetText() .. "|r"
+                    text = num .. ". " .. "|cff00FF00" .. zhuangbei:GetText() .. " " .. jineText .. "|r"
                 end
                 table.insert(tbl1, text)
                 table.insert(tbl_boss, text)
@@ -420,8 +385,8 @@ local function CreateListTable(onClick, tbl1)
             local zhuangbei = BG.Frame[FB]["boss" .. b]["zhuangbei" .. i]
             local jine = BG.Frame[FB]["boss" .. b]["jine" .. i]
             if zhuangbei then
-                local jineText = jine:GetText()
-                if tonumber(jineText) and tonumber(jineText) ~= 0 then
+                local jineText = GetExpenseDisplayMoney(FB, i, jine)
+                if tonumber(jine:GetText()) and tonumber(jine:GetText()) ~= 0 then
                     local zhuangbeiText = zhuangbei:GetText()
                     if zhuangbeiText:gsub(" ", "") == "" then
                         zhuangbeiText = L["支出"]
@@ -454,7 +419,7 @@ local function CreateListTable(onClick, tbl1)
             table.insert(tbl2, { text })
         end
     end
-    -- 总览和工资
+    -- 总览
     tbl1, tbl2 = ZongLan(onClick, tbl1, tbl2)
     return tbl1, tbl2
 end
@@ -468,7 +433,7 @@ local function OnEnter(self)
         local type = nil
         local text = L["———通报总览———"]
         table.insert(tbl1, text)
-        -- 总览和工资
+        -- 总览
         tbl1 = ZongLan(type, tbl1)
     elseif IsShiftKeyDown() then
         local type = nil
@@ -517,7 +482,7 @@ local function OnClick(self)
     end)
 
     if IsAltKeyDown() then
-        -- 总览和工资
+        -- 总览
         local _, tbl = ZongLan(true)
         tinsert(tbl, 1, { L["———通报总览———"] })
         BG.SendMsgToRaid(tbl)

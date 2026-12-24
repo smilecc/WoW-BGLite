@@ -148,7 +148,7 @@ do
             -- 设置支出格子为x个
             tinsert(Maxi[FB], payMaxi or 8)
             -- 设置总览工资格子为x个
-            tinsert(Maxi[FB], 5)
+            tinsert(Maxi[FB], 3)
             if zaxiangI then
                 BG.zaxiang[FB] = { i = zaxiangI }
             elseif maxb - bossNumTbl[#bossNumTbl] == 1 then
@@ -1158,9 +1158,6 @@ BG.Init(function()
     if not BiaoGe.options.SearchHistory then
         BiaoGe.options.SearchHistory = {}
     end
-    local name = "moLing"
-    BG.options[name .. "reset"] = 1
-    BiaoGe.options[name] = BiaoGe.options[name] or BG.options[name .. "reset"]
 
     -- 高亮天赋装备
     if not BiaoGe.filterClassNum then

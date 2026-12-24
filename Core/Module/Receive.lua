@@ -704,11 +704,12 @@ function BG.ReceiveUI()
         if BiaoGeType == "Now" then
             local db = BiaoGe[FB]
             local DT = tonumber(date("%y%m%d%H%M%S", GetServerTime()))
+            local result = BG.CalculateFenG and BG.CalculateFenG(FB)
+            local participants = result and result.participants or 0
+            local wages = result and result.wages[1] or 0
             local title = format(L["%s\n%s %s人 工资:%s"],
                 date(L["%m月%d日%H:%M:%S"], GetServerTime()),
-                BG.GetFBinfo(FB, "shortName"),
-                db["boss" .. Maxb[FB] + 2]["jine" .. 4] or "",
-                db["boss" .. Maxb[FB] + 2]["jine" .. 5] or "")
+                BG.GetFBinfo(FB, "shortName"), participants, BG.FormatFenGMoney(wages))
             code = BuildCode(db, FB, DT, title)
         elseif BiaoGeType == "History" and _title then
             local clearTitle = _title:gsub(" ", "")

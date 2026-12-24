@@ -90,40 +90,6 @@ function BG.ClearBiaoGeUI()
             BG.UpdateAuctionLogFrame()
             BG.auctionLogFrame.changeFrame:Hide()
 
-            local num -- 分钱人数
-            if BG.IsVanilla or BG.IsForever then
-                num = BG.GetFBinfo(FB, "maxplayers") or 40
-            elseif BG.IsTBC then
-                num = BG.GetFBinfo(FB, "maxplayers") or 25
-            elseif BG.IsTitan then
-                if BiaoGe.options["QingKongPeople"] == 1
-                    and tonumber(BiaoGe.options["MaxPlayers_Titan"])
-                    and FB ~= "Worldtitan"
-                then
-                    num = tonumber(BiaoGe.options["MaxPlayers_Titan"])
-                else
-                    num = BG.GetFBinfo(FB, "maxplayers") or 25
-                end
-            elseif BG.IsRetail then
-                num = BG.GetFBinfo(FB, "maxplayers") or 20
-            else
-                num = 25
-                local nanduID = GetRaidDifficultyID()
-                if nanduID == 3 or nanduID == 175 then
-                    num = (BiaoGe.options["QingKongPeople"] == 1 and BiaoGe.options["10MaxPlayers"]) or 10
-                elseif nanduID == 4 or nanduID == 176 then
-                    num = (BiaoGe.options["QingKongPeople"] == 1 and BiaoGe.options["25MaxPlayers"]) or 25
-                elseif nanduID == 5 or nanduID == 193 then
-                    num = (BiaoGe.options["QingKongPeople"] == 1 and BiaoGe.options["10MaxPlayers"]) or 10
-                elseif nanduID == 6 or nanduID == 194 then
-                    num = (BiaoGe.options["QingKongPeople"] == 1 and BiaoGe.options["25MaxPlayers"]) or 25
-                end
-            end
-            if num then
-                BG.Frame[FB]["boss" .. Maxb[FB] + 2]["jine4"]:SetText(num)
-                BiaoGe[FB]["boss" .. Maxb[FB] + 2]["jine4"] = num
-            end
-
             local money = floor(GetMoney() / 1e4)
             BiaoGe.clearBiaoGeMoney = BiaoGe.clearBiaoGeMoney or {}
             BiaoGe.clearBiaoGeMoney[FB] = {
@@ -135,7 +101,8 @@ function BG.ClearBiaoGeUI()
             }
             BG.UpdateButtonClearBiaoGeMoney()
             if BG.RefreshFenG then BG.RefreshFenG(FB) end
-            return num
+            local result = BG.CalculateFenG and BG.CalculateFenG(FB)
+            return result and result.participants or 0
         elseif _type == "hope" then
             for n = 1, HopeMaxn[FB] do
                 for b = 1, Maxb[FB] - 1 do
@@ -434,7 +401,7 @@ function BG.ClearBiaoGeUI()
             if not (BiaoGe.clearBiaoGeMoney and BiaoGe.clearBiaoGeMoney[FB]) then
                 f:Hide()
             else
-                local jine = BG.Frame[FB]["boss" .. Maxb[FB] + 2].jine5
+                local jine = BG.Frame[FB]["boss" .. Maxb[FB] + 2].jine3
                 f:Show()
                 f:ClearAllPoints()
                 f:SetPoint("TOPRIGHT", jine, "BOTTOMRIGHT", 1, -1)
@@ -449,7 +416,7 @@ function BG.ClearBiaoGeUI()
             end
         end
 
-        local jine = BG.Frame[BG.FB1]["boss" .. Maxb[BG.FB1] + 2].jine5
+        local jine = BG.Frame[BG.FB1]["boss" .. Maxb[BG.FB1] + 2].jine3
         local f = CreateFrame("Frame", nil, BG.FBMainFrame, "BackdropTemplate")
         f:SetSize(jine:GetWidth(), 20)
         BG.ButtonClearBiaoGeMoney = f

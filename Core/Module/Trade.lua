@@ -2304,7 +2304,7 @@ BG.Init(function()
                         CreateButton(format(L["%s队合计"], player.subgroup), party.total, nil, nil,
                             { FB = FB, mode = "party", members = members, debt = player.debt })
                     else
-                        local money = tonumber(BG.Frame[FB]["boss" .. Maxb[FB] + 2]["jine" .. 5]:GetText()) or 0
+                        local money = tonumber(BG.GetWages(FB)) or 0
                         local targetTeamMember = GetTargetTeamMember()
                         CreateButton(L["单人工资"], money)
                         CreateButton(format(L["%s人工资"], targetTeamMember), money * targetTeamMember)

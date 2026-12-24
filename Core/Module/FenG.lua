@@ -137,6 +137,7 @@ local function GetExpenseConfig(db, row)
     end
     config.recipients = type(config.recipients) == "table" and config.recipients or {}
     config.excluded = type(config.excluded) == "table" and config.excluded or {}
+    if config.billing ~= "each" then config.billing = "total" end
     return config
 end
 
@@ -165,6 +166,43 @@ function BG.GetFenGExpenseRecipients(row, kind, FB)
     local db = GetDB(FB)
     if not db then return {} end
     return GetExpenseRecipients(db, GetRoster(FB), row, kind or "OTHER")
+end
+
+function BG.GetFenGExpenseInfo(FB, row)
+    FB = FB or BG.FB1
+    local db = GetDB(FB)
+    if not db then return end
+    local boss = BiaoGe[FB]["boss" .. Maxb[FB] + 1] or {}
+    local name = boss["zhuangbei" .. row] or ""
+    local amount = tonumber(boss["jine" .. row]) or 0
+    local kind = BG.GetFenGExpenseKind(name)
+    local config = GetExpenseConfig(db, row)
+    local recipients = GetExpenseRecipients(db, GetRoster(FB), row, kind)
+    local count = #recipients
+    local perPerson = 0
+    local total = amount
+    if config.billing == "each" then
+        perPerson = RoundMoney(amount)
+        total = perPerson * count
+    elseif count > 0 then
+        perPerson = RoundMoney(amount / count)
+    end
+    return {
+        name = name,
+        kind = kind,
+        mode = config.billing,
+        amount = amount,
+        perPerson = perPerson,
+        total = total,
+        count = count,
+        recipients = recipients,
+    }
+end
+
+function BG.SetFenGExpenseBilling(row, mode, FB)
+    local db = GetDB(FB or BG.FB1)
+    if not db then return end
+    GetExpenseConfig(db, row).billing = mode == "each" and "each" or "total"
 end
 
 function BG.ToggleFenGRecipient(row, name, kind, FB)
@@ -398,43 +436,50 @@ function BG.CalculateFenG(FB)
     for row = 1, BG.GetMaxi(FB, expenseBoss) do
         local name = expenseData["zhuangbei" .. row] or ""
         local rawMoney = expenseData["jine" .. row]
-        local money = tonumber(rawMoney) or 0
+        local info = BG.GetFenGExpenseInfo(FB, row)
+        local money = info.total
         if rawMoney ~= nil and rawMoney ~= "" and not tonumber(rawMoney) then
             tinsert(result.warnings, format(L["支出“%s”的金额无效，已按0处理。"], name ~= "" and name or L["支出"]))
         end
-        if name ~= "" or money ~= 0 then
-            local kind = BG.GetFenGExpenseKind(name)
-            local recipients = GetExpenseRecipients(db, roster, row, kind)
+        if name ~= "" or info.amount ~= 0 then
+            local recipients = info.recipients
             local expense = {
                 row = row,
                 name = name ~= "" and name or L["支出"],
-                kind = kind,
+                kind = info.kind,
+                mode = info.mode,
+                amount = info.amount,
                 money = money,
+                count = info.count,
                 recipients = recipients,
                 shares = {},
             }
             tinsert(result.expenses, expense)
-            if money ~= 0 and #recipients == 0 then
-                result.unassignedExpenses = result.unassignedExpenses + money
+            if info.amount ~= 0 and #recipients == 0 then
+                if info.mode ~= "each" then
+                    result.unassignedExpenses = result.unassignedExpenses + money
+                end
                 tinsert(result.warnings, format(L["支出“%s”尚未指定领取人。"], expense.name))
             elseif money > 0 then
                 result.allocatedExpenses = result.allocatedExpenses + money
-                local base = RoundMoney(money / #recipients)
+                local base = info.mode == "each" and info.perPerson or RoundMoney(money / #recipients)
                 local allocated = 0
                 for index, name in ipairs(recipients) do
                     local share = base
-                    if index == #recipients then share = RoundMoney(money - allocated) end
+                    if info.mode ~= "each" and index == #recipients then
+                        share = RoundMoney(money - allocated)
+                    end
                     allocated = RoundMoney(allocated + share)
                     expense.shares[name] = share
                     local player = result.playerByName[name]
                     if player then
                         player.subsidies = player.subsidies + share
                         player.total = player.total + share
-                        player.subsidyKinds[kind] = true
+                        player.subsidyKinds[info.kind] = true
                         tinsert(player.subsidyDetails, {
                             row = row,
                             name = expense.name,
-                            kind = kind,
+                            kind = info.kind,
                             money = share,
                         })
                     end
@@ -468,10 +513,10 @@ function BG.SyncFenGSummary(FB)
     if not result or not result.hasRoster or not BG.Frame or not BG.Frame[FB] then return end
     local summary = BG.Frame[FB]["boss" .. Maxb[FB] + 2]
     if not summary then return end
-    local countText = tostring(result.participants)
-    if summary.jine4:GetText() ~= countText then summary.jine4:SetText(countText) end
-    local wageText = BG.FormatFenGMoney(result.wages[1])
-    if summary.jine5:GetText() ~= wageText then summary.jine5:SetText(wageText) end
+    local expenseText = tostring(result.totalExpenses)
+    if summary.jine2:GetText() ~= expenseText then summary.jine2:SetText(expenseText) end
+    local netText = tostring(result.netIncome)
+    if summary.jine3:GetText() ~= netText then summary.jine3:SetText(netText) end
 end
 
 function BG.RefreshFenG(FB)
@@ -700,6 +745,55 @@ StaticPopupDialogs["BiaoGe_FenG_ReTrade"] = {
     hideOnEscape = true,
     showAlert = true,
 }
+
+function BG.CreateFenGExpenseMode(edit)
+    local FB = edit.FB
+    local row = edit.i
+    local dropdown = LibBG:Create_UIDropDownMenu(nil, edit)
+    dropdown:SetPoint("LEFT", edit, "RIGHT", 2, 0)
+    LibBG:UIDropDownMenu_SetWidth(dropdown, 42)
+    LibBG:UIDropDownMenu_SetAnchor(dropdown, 0, 0, "TOP", dropdown, "BOTTOM")
+    edit.expenseModeDropDown = dropdown
+
+    local function RefreshText()
+        local info = BG.GetFenGExpenseInfo(FB, row)
+        LibBG:UIDropDownMenu_SetText(dropdown, info and info.mode == "each" and L["每人"] or L["总额"])
+    end
+    LibBG:UIDropDownMenu_Initialize(dropdown, function()
+        local info = BG.GetFenGExpenseInfo(FB, row)
+        local current = info and info.mode or "total"
+        for _, value in ipairs({
+            { "total", L["总额"], L["当前金额是该项补贴的总池，由全部领取人平分。"], L["百分比金额先按总收入计算总池，再由领取人平分。"] },
+            { "each", L["每人"], L["当前金额是每名领取人的补贴，总支出按领取人数累计。"], L["百分比金额先按总收入计算每人所得，再乘以领取人数。"] },
+        }) do
+            local item = LibBG:UIDropDownMenu_CreateInfo()
+            item.text = value[2]
+            item.checked = current == value[1]
+            item.tooltipTitle = value[2]
+            item.tooltipText = value[3] .. "\n" .. value[4]
+            item.func = function()
+                BG.SetFenGExpenseBilling(row, value[1], FB)
+                RefreshText()
+                BG.RefreshFenG(FB)
+                LibBG:CloseDropDownMenus()
+            end
+            LibBG:UIDropDownMenu_AddButton(item)
+        end
+    end)
+    dropdown:HookScript("OnEnter", function(self)
+        local info = BG.GetFenGExpenseInfo(FB, row)
+        GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT", 0, 0)
+        GameTooltip:ClearLines()
+        if info then
+            GameTooltip:AddLine(format(L["共%s人，合计支出：%s金"], info.count,
+                BG.FormatFenGMoney(info.total)), 0, 1, 0)
+        end
+        GameTooltip:Show()
+    end)
+    dropdown:HookScript("OnLeave", GameTooltip_Hide)
+    RefreshText()
+    return dropdown
+end
 
 local function CreateText(parent, text, size, color)
     local font = parent:CreateFontString()

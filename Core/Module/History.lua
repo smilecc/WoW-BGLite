@@ -213,9 +213,11 @@ function BG.HistoryUI()
             end
 
 
+            local result = BG.CalculateFenG and BG.CalculateFenG(FB)
+            local participants = result and result.participants or 0
+            local wages = result and result.wages[1] or 0
             local d = { DT, format(L["%s%s %s人 工资:%s"], DTcn, BG.GetFBinfo(FB, "shortName"),
-                BG.Frame[FB]["boss" .. Maxb[FB] + 2]["jine" .. 4]:GetText(),
-                BG.Frame[FB]["boss" .. Maxb[FB] + 2]["jine" .. 5]:GetText()) }
+                participants, BG.FormatFenGMoney(wages)) }
             table.insert(BiaoGe.HistoryList[FB], 1, d)
             BG.UpdateHistoryButton()
             BG.CreatHistoryListButton(FB)

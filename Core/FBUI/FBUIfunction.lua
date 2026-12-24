@@ -49,7 +49,10 @@ function BG.GetTotalExpenditure(FB)
     local sum = 0
     local b = Maxb[FB] + 1
     for i = 1, BG.GetMaxi(FB, b) do
-        if BG.Frame[FB]["boss" .. b]["jine" .. i] then
+        if BG.GetFenGExpenseInfo then
+            local info = BG.GetFenGExpenseInfo(FB, i)
+            if info then sum = sum + info.total end
+        elseif BG.Frame[FB]["boss" .. b]["jine" .. i] then
             sum = sum + (tonumber(BG.Frame[FB]["boss" .. b]["jine" .. i]:GetText()) or 0)
         end
     end
@@ -64,21 +67,11 @@ function BG.GetNetIncome(FB)
 end
 
 function BG.GetWages(FB)
-    local FB = FB or BG.FB1
     if BG.GetFenGWages then
         local wages = BG.GetFenGWages(FB)
         if wages then return BG.FormatFenGMoney(wages) end
     end
-    local netIncome = tonumber(BG.Frame[FB]["boss" .. Maxb[FB] + 2]["jine3"]:GetText()) or 0
-    local num = tonumber(BG.Frame[FB]["boss" .. Maxb[FB] + 2]["jine4"]:GetText()) or 0
-    if num == 0 then return "0" end
-    local wages
-    if BiaoGe.options["moLing"] == 1 then
-        wages = math.modf(netIncome / num)
-    else
-        wages = format("%.2f", netIncome / num)
-    end
-    return wages
+    return "0"
 end
 
 local function HighlightBiaoGeSameItems(itemID, self)
@@ -285,10 +278,13 @@ function BG.FBTitleUI(FB, t)
     p.preWidget0 = version
 
     local version = parent:CreateFontString()
-    version:SetPoint("TOPLEFT", preWidget, "TOPLEFT", BG.zhuangbeiWidth + 5, 0)
+    local isModeColumn = t == Maxt[FB]
+    version:SetPoint("TOPLEFT", preWidget, "TOPLEFT", BG.zhuangbeiWidth + (isModeColumn and 23 or 5), 0)
     version:SetFont(BIAOGE_TEXT_FONT, fontsize, "OUTLINE")
     version:SetTextColor(RGB(BG.y2))
-    version:SetText(BG.fakuanIsFirst[FB] and t == Maxt[FB] and L["罚款人"] or L["买家"])
+    local buyerHeader = BG.fakuanIsFirst[FB] and isModeColumn and L["罚款人"] or L["买家"]
+    if isModeColumn then buyerHeader = L["模式"] end
+    version:SetText(buyerHeader)
     preWidget = version
 
     local version = parent:CreateFontString()
@@ -391,6 +387,8 @@ function BG.FBZhuangBeiUI(FB, t, b, bb, i, ii, scrollFrame)
     local bt = CreateFrame("EditBox", nil, parent, BG.editTemplate)
     if bossnum <= Maxb[FB] then
         bt:SetSize(BG.zhuangbeiWidth, 20)
+    elseif bossnum == Maxb[FB] + 1 then
+        bt:SetSize(BG.zhuangbeiWidth2 - 85, 20)
     else
         bt:SetSize(BG.zhuangbeiWidth2, 20)
     end
@@ -418,6 +416,9 @@ function BG.FBZhuangBeiUI(FB, t, b, bb, i, ii, scrollFrame)
     bt.b = b
     bt.i = i
     bt.type = "zhuangbei"
+    if bossnum == Maxb[FB] + 1 and BG.CreateFenGExpenseMode then
+        BG.CreateFenGExpenseMode(bt)
+    end
     bt.icon = bt:CreateTexture(nil, 'ARTWORK')
     bt.icon:SetPoint('LEFT', -22, 0)
     bt.icon:SetSize(16, 16)
@@ -999,7 +1000,8 @@ function BG.FBJinEUI(FB, t, b, bb, i, ii)
     local bt = CreateFrame("EditBox", nil, BG.Frame[FB]["boss" .. BossNum(FB, b, t)]["zhuangbei" .. i],
         BG.editTemplate)
     bt:SetSize(BG.jineWidth, 20)
-    bt:SetPoint("TOPLEFT", preWidget, "TOPRIGHT", 5, 0)
+    local pointOffset = BossNum(FB, b, t) == Maxb[FB] + 1 and 85 or 5
+    bt:SetPoint("TOPLEFT", preWidget, "TOPRIGHT", pointOffset, 0)
     bt:SetFrameLevel(110)
     bt:SetAutoFocus(false)
     BG.SetEditStickyFocus(bt)
@@ -1028,9 +1030,7 @@ function BG.FBJinEUI(FB, t, b, bb, i, ii)
     bt:SetScript("OnTextChanged", function(self)
         local bossnum = self.bossnum
 
-        if self ~= BG.Frame[FB]["boss" .. Maxb[FB] + 2]["jine" .. 4] then
-            BG.UpdateTwo0(self)
-        end
+        BG.UpdateTwo0(self)
 
         if bossnum ~= Maxb[FB] and bossnum ~= Maxb[FB] + 1 and bossnum ~= Maxb[FB] + 2 then
             BG.DuiZhangFrame[FB]["boss" .. BossNum(FB, b, t)]["myjine" .. i]:SetText(self:GetText())
@@ -1044,12 +1044,10 @@ function BG.FBJinEUI(FB, t, b, bb, i, ii)
         BG.Frame[FB]["boss" .. Maxb[FB] + 2]["jine1"]:SetText(BG.GetTotalIncome())      -- 计算总收入
         BG.Frame[FB]["boss" .. Maxb[FB] + 2]["jine2"]:SetText(BG.GetTotalExpenditure()) -- 计算总支出
         BG.Frame[FB]["boss" .. Maxb[FB] + 2]["jine3"]:SetText(BG.GetNetIncome())        -- 计算净收入
-        BG.Frame[FB]["boss" .. Maxb[FB] + 2]["jine5"]:SetText(BG.GetWages())            -- 计算人均工资
 
         BG.Frame[FB]["boss" .. Maxb[FB] + 2]["jine1"]:SetCursorPosition(0)
         BG.Frame[FB]["boss" .. Maxb[FB] + 2]["jine2"]:SetCursorPosition(0)
         BG.Frame[FB]["boss" .. Maxb[FB] + 2]["jine3"]:SetCursorPosition(0)
-        BG.Frame[FB]["boss" .. Maxb[FB] + 2]["jine5"]:SetCursorPosition(0)
 
         -- 罚款同步欠款
         if bossnum == Maxb[FB] and self:HasFocus() then
@@ -2215,15 +2213,6 @@ function BG.BossNameUI(FB, t, b, bb, i, ii, frameName)
         SetExpenditureTemplateBossName(FB, f)
     end
 
-    if not ns.enUS and BG[frameName][FB]["boss" .. boss] == BG[frameName][FB]["boss" .. Maxb[FB] + 2] then
-        local f = CreateFrame("Frame", nil, BG[frameName .. FB])
-        f:SetPoint("BOTTOM", BG[frameName][FB]["boss" .. Maxb[FB] + 2].zhuangbei5, "BOTTOMLEFT", -45, 7)
-        f.text = f:CreateFontString()
-        f.text:SetFont(BIAOGE_TEXT_FONT, fontsize, "OUTLINE")
-        f.text:SetTextColor(RGB("00BFFF"))
-        f.text:SetText(L["工\n资"])
-        BG.SetBossNamePoint(FB, boss, f)
-    end
 end
 
 ------------------底色材质------------------
@@ -2253,8 +2242,8 @@ function BG.FBDiSeUI(FB, t, b, bb, i, ii)
     BG.FrameDs[FB .. 3]["boss" .. BossNum(FB, b, t)]["ds" .. i] = textrue
 end
 
-------------------支出、总览、工资------------------
-function BG.FBZhiChuZongLanGongZiUI(FB)
+------------------支出、总览------------------
+function BG.FBZhiChuZongLanUI(FB)
     -- 初始化支出内容
     if not BiaoGe[FB]["boss" .. Maxb[FB] + 1]["zhuangbei1"] then
         BG.Frame[FB]["boss" .. Maxb[FB] + 1]["zhuangbei1"]:SetText(L["T补贴"])
@@ -2278,7 +2267,7 @@ function BG.FBZhiChuZongLanGongZiUI(FB)
         end
     end
 
-    -- 总览和工资
+    -- 总览
     BG.Frame[FB]["boss" .. Maxb[FB] + 2]["zhuangbei1"]:SetScript("OnTextChanged", function(self)
         self:SetText(L["总收入"])
         BiaoGe[FB]["boss" .. Maxb[FB] + 2]["zhuangbei1"] = self:GetText()
@@ -2291,46 +2280,14 @@ function BG.FBZhiChuZongLanGongZiUI(FB)
         self:SetText(L["净收入"])
         BiaoGe[FB]["boss" .. Maxb[FB] + 2]["zhuangbei3"] = self:GetText()
     end)
-    BG.Frame[FB]["boss" .. Maxb[FB] + 2]["zhuangbei4"]:SetScript("OnTextChanged", function(self)
-        self:SetText(L["分钱人数"])
-        BiaoGe[FB]["boss" .. Maxb[FB] + 2]["zhuangbei4"] = self:GetText()
-    end)
-    BG.Frame[FB]["boss" .. Maxb[FB] + 2]["zhuangbei5"]:SetScript("OnTextChanged", function(self)
-        self:SetText(L["人均工资"])
-        BiaoGe[FB]["boss" .. Maxb[FB] + 2]["zhuangbei5"] = self:GetText()
-    end)
-    if BG.Frame[FB]["boss" .. Maxb[FB] + 2]["jine4"]:GetText() == "" then
-        if BG.IsVanilla then
-            BG.Frame[FB]["boss" .. Maxb[FB] + 2]["jine4"]:SetText(BG.GetFBinfo(FB, "maxplayers") or "40")
-        else
-            BG.Frame[FB]["boss" .. Maxb[FB] + 2]["jine4"]:SetText(BG.GetFBinfo(FB, "maxplayers") or "25")
-        end
-    end
-    for i = 1, 5, 1 do
+    for i = 1, 3 do
         BG.Frame[FB]["boss" .. Maxb[FB] + 2]["zhuangbei" .. i]:SetEnabled(false)
         BG.Frame[FB]["boss" .. Maxb[FB] + 2]["maijia" .. i]:SetEnabled(false)
         BG.Frame[FB]["boss" .. Maxb[FB] + 2]["jine" .. i]:SetEnabled(false)
         BG.Frame[FB]["boss" .. Maxb[FB] + 2]["jine" .. i]:SetCursorPosition(0)
-    end
-    BG.Frame[FB]["boss" .. Maxb[FB] + 2]["jine4"]:SetEnabled(true)
-    -- 设置总览颜色：粉
-    for i = 1, 3, 1 do
         BG.Frame[FB]["boss" .. Maxb[FB] + 2]["zhuangbei" .. i]:SetTextColor(RGB("EE82EE"))
         BG.Frame[FB]["boss" .. Maxb[FB] + 2]["jine" .. i]:SetTextColor(RGB("EE82EE"))
     end
-    -- 设置工资颜色：蓝
-    for i = 4, 5, 1 do
-        BG.Frame[FB]["boss" .. Maxb[FB] + 2]["zhuangbei" .. i]:SetTextColor(RGB("00BFFF"))
-        BG.Frame[FB]["boss" .. Maxb[FB] + 2]["jine" .. i]:SetTextColor(RGB("00BFFF"))
-    end
-    -- 设置工资人数的鼠标提示
-    local function OnEnter(self)
-        GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT", 0, 0)
-        GameTooltip:ClearLines()
-        GameTooltip:SetText(L["人数可自行修改"])
-    end
-    BG.Frame[FB]["boss" .. Maxb[FB] + 2]["zhuangbei4"]:HookScript("OnEnter", OnEnter)
-    BG.Frame[FB]["boss" .. Maxb[FB] + 2]["jine4"]:HookScript("OnEnter", OnEnter)
 
     -- 修复默认支出名称
     local b = Maxb[FB] + 1
