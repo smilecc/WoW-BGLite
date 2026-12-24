@@ -1082,19 +1082,103 @@ BG.Init(function()
                 local name2 = "lootFontSize"
                 local name3 = "autolootNotice"
                 local name4 = "autolootRemind"
+                local name5 = "autoLootQuality"
                 if f:GetChecked() then
                     BG.options["button" .. name1]:Show()
                     BG.options["button" .. name2]:Show()
                     BG.options["button" .. name3]:Show()
                     BG.options["button" .. name4]:Show()
+                    BG.options["button" .. name5]:Show()
                 else
                     BG.options["button" .. name1]:Hide()
                     BG.options["button" .. name2]:Hide()
                     BG.options["button" .. name3]:Hide()
                     BG.options["button" .. name4]:Hide()
+                    BG.options["button" .. name5]:Hide()
                 end
             end)
+
+            BiaoGe.options.autoLootQuality = BiaoGe.options.autoLootQuality or {}
+            local qualityOptions = CreateFrame("Frame", nil, biaoge)
+            qualityOptions:SetSize(620, 35)
+            qualityOptions:SetPoint("TOPLEFT", 0, height - h - 25)
+            BG.options["buttonautoLootQuality"] = qualityOptions
+            if BiaoGe.options.autoLoot ~= 1 then qualityOptions:Hide() end
+
+            local selectedFB = BG.FBtable2[1] and BG.FBtable2[1].FB
+            for _, info in ipairs(BG.FBtable2) do
+                if info.FB == BG.FB1 then
+                    selectedFB = BG.FB1
+                    break
+                end
+            end
+            local qualities = {
+                { text = L["跟随默认"] },
+                { value = 2, text = "|cff1eff00" .. L["绿色"] .. "|r" },
+                { value = 3, text = "|cff0070dd" .. L["蓝色"] .. "|r" },
+                { value = 4, text = "|cffa335ee" .. L["紫色"] .. "|r" },
+                { value = 5, text = "|cffff8000" .. L["橙色"] .. "|r" },
+            }
+            local function GetQualityText(value)
+                for _, quality in ipairs(qualities) do
+                    if quality.value == value then return quality.text end
+                end
+                return qualities[1].text
+            end
+
+            local fbLabel = qualityOptions:CreateFontString()
+            fbLabel:SetPoint("TOPLEFT", 15, -10)
+            fbLabel:SetFont(BIAOGE_TEXT_FONT, 14, "OUTLINE")
+            fbLabel:SetText(L["副本："])
+            local fbDropDown = LibBG:Create_UIDropDownMenu(nil, qualityOptions)
+            fbDropDown:SetPoint("TOPLEFT", 60, -5)
+            LibBG:UIDropDownMenu_SetWidth(fbDropDown, 140)
+            LibBG:UIDropDownMenu_SetAnchor(fbDropDown, 0, 0, "TOP", fbDropDown, "BOTTOM")
+
+            local qualityLabel = qualityOptions:CreateFontString()
+            qualityLabel:SetPoint("TOPLEFT", 290, -10)
+            qualityLabel:SetFont(BIAOGE_TEXT_FONT, 14, "OUTLINE")
+            qualityLabel:SetText(L["最低记录品质："])
+            local qualityDropDown = LibBG:Create_UIDropDownMenu(nil, qualityOptions)
+            qualityDropDown:SetPoint("TOPLEFT", 390, -5)
+            LibBG:UIDropDownMenu_SetWidth(qualityDropDown, 110)
+            LibBG:UIDropDownMenu_SetAnchor(qualityDropDown, 0, 0, "TOP", qualityDropDown, "BOTTOM")
+            LibBG:UIDropDownMenu_SetText(qualityDropDown, GetQualityText(BiaoGe.options.autoLootQuality[selectedFB]))
+
+            LibBG:UIDropDownMenu_Initialize(fbDropDown, function()
+                for _, info in ipairs(BG.FBtable2) do
+                    local item = LibBG:UIDropDownMenu_CreateInfo()
+                    item.text = info.localName or info.shortName or info.FB
+                    item.func = function()
+                        selectedFB = info.FB
+                        LibBG:UIDropDownMenu_SetText(fbDropDown, item.text)
+                        LibBG:UIDropDownMenu_SetText(qualityDropDown,
+                            GetQualityText(BiaoGe.options.autoLootQuality[selectedFB]))
+                    end
+                    item.checked = selectedFB == info.FB
+                    LibBG:UIDropDownMenu_AddButton(item)
+                end
+            end)
+            LibBG:UIDropDownMenu_Initialize(qualityDropDown, function()
+                for _, quality in ipairs(qualities) do
+                    local item = LibBG:UIDropDownMenu_CreateInfo()
+                    item.text = quality.text
+                    item.func = function()
+                        BiaoGe.options.autoLootQuality[selectedFB] = quality.value
+                        LibBG:UIDropDownMenu_SetText(qualityDropDown, quality.text)
+                    end
+                    item.checked = BiaoGe.options.autoLootQuality[selectedFB] == quality.value
+                    LibBG:UIDropDownMenu_AddButton(item)
+                end
+            end)
+            for _, info in ipairs(BG.FBtable2) do
+                if info.FB == selectedFB then
+                    LibBG:UIDropDownMenu_SetText(fbDropDown, info.localName or info.shortName or info.FB)
+                    break
+                end
+            end
         end
+        h = h + 65
         -- 装备记录通知显示时长
         do
             local name = "lootTime"

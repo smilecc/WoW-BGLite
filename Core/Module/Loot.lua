@@ -29,6 +29,12 @@ local RealmId = BG.realmID
 local saveZaXiangNum = 0
 local saveZaXiangTbl = {}
 
+local function GetMinLootQuality(FB)
+    local options = BiaoGe and BiaoGe.options
+    local overrides = options and options.autoLootQuality
+    return overrides and overrides[FB] or BG.lootQuality[FB] or 4
+end
+
 local r, g, b = GetClassRGB(nil, "player")
 
 local LOOT_ITEM_SELF_MULTIPLE = LOOT_ITEM_SELF_MULTIPLE:gsub("%%s", "(.+)"):gsub("%%d", "(%%d+)")
@@ -803,7 +809,7 @@ BG.Init(function()
                 end
             end
             if not Iswhitelist then
-                if quality < BG.lootQuality[FB] then
+                if quality < GetMinLootQuality(FB) then
                     return
                 end
                 -- 不记录牌子、宝石、住宅
