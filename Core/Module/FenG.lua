@@ -832,6 +832,7 @@ local function SetTooltip(frame, title, lines)
         GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT", 0, 0)
         GameTooltip:ClearLines()
         GameTooltip:AddLine(title, 1, 1, 1, true)
+        if type(lines) == "function" then lines = lines() end
         for _, line in ipairs(lines or {}) do GameTooltip:AddLine(line, 1, 0.82, 0, true) end
         GameTooltip:Show()
     end)
@@ -1110,6 +1111,47 @@ local function CreateAllocationFrame(main)
     return frame
 end
 
+local function CreateStatRow(parent, rightFrame, definitions, y)
+    local row = CreateFrame("Frame", nil, parent)
+    row:SetPoint("TOPLEFT", 10, y)
+    row:SetPoint("RIGHT", rightFrame, "LEFT", -10, 0)
+    row:SetHeight(24)
+    row.items = {}
+    for index, definition in ipairs(definitions) do
+        local item = CreateFrame("Button", nil, row)
+        item:SetHeight(24)
+        item:SetPoint("TOPLEFT", index == 1 and row or row.items[index - 1], index == 1 and "TOPLEFT" or "TOPRIGHT",
+            index == 1 and 0 or 4, 0)
+        item.bg = item:CreateTexture(nil, "BACKGROUND")
+        item.bg:SetAllPoints()
+        item.bg:SetTexture("Interface\\Buttons\\WHITE8x8")
+        item.bg:SetColorTexture(.08, .12, .20, .32)
+        item.label = CreateText(item, definition.label, 12, definition.labelColor or "94A3B8")
+        item.label:SetPoint("LEFT", 8, 0)
+        item.label:SetJustifyH("LEFT")
+        item.value = CreateText(item, "0", 13, definition.valueColor or "F8FAFC")
+        item.value:SetPoint("RIGHT", -8, 0)
+        item.value:SetJustifyH("RIGHT")
+        item.value:SetWordWrap(false)
+        SetTooltip(item, definition.tooltipTitle or definition.label,
+            definition.tooltipLines or { definition.tooltip })
+        item:HookScript("OnEnter", function() item.bg:SetColorTexture(.12, .20, .32, .55) end)
+        item:HookScript("OnLeave", function() item.bg:SetColorTexture(.08, .12, .20, .32) end)
+        row.items[index] = item
+    end
+    local function Layout()
+        local spacing = 4
+        local width = max(1, row:GetWidth() - (#row.items - 1) * spacing) / #row.items
+        for _, item in ipairs(row.items) do item:SetWidth(width) end
+    end
+    row:SetScript("OnSizeChanged", Layout)
+    BG.After(0, Layout)
+    function row:SetValues(values)
+        for index, value in ipairs(values) do self.items[index].value:SetText(value) end
+    end
+    return row
+end
+
 local function CreateFenGUI()
     local frame = BG.FenGMainFrame
     if not frame or frame.fenGInitialized then return end
@@ -1343,22 +1385,57 @@ local function CreateFenGUI()
         count:SetPoint("LEFT", icon, "RIGHT", 2, 0)
         frame.classIcons[class] = icon
         frame.classTexts[class] = count
+        local className = class
+        for classID = 1, GetNumClasses() do
+            local localizedName, classFile = GetClassInfo(classID)
+            if classFile == class then
+                className = localizedName
+                break
+            end
+        end
+        local hotspot = CreateFrame("Button", nil, stats)
+        hotspot:SetPoint("TOPLEFT", icon)
+        hotspot:SetPoint("BOTTOMRIGHT", count, 2, 0)
+        hotspot:SetFrameLevel(stats:GetFrameLevel() + 2)
+        SetTooltip(hotspot, className, function()
+            return { format(L["职业人数：%s人"], count:GetText()) }
+        end)
         previous = count
     end
-    local rateText = CreateText(stats, "", 13, "FFFF00")
-    rateText:SetPoint("TOPLEFT", totalText, "BOTTOMLEFT", 0, -12)
-    frame.rateText = rateText
-    local subsidyText = CreateText(stats, "", 13, "FFFF00")
-    subsidyText:SetPoint("TOPLEFT", rateText, "BOTTOMLEFT", 0, -10)
-    frame.subsidyText = subsidyText
-    local incomeText = CreateText(stats, "", 14, "FFFFFF")
-    incomeText:SetPoint("TOPLEFT", subsidyText, "BOTTOMLEFT", 0, -14)
-    frame.incomeText = incomeText
-    local wageText = CreateText(stats, "", 14, "00BFFF")
-    wageText:SetPoint("TOPLEFT", incomeText, "BOTTOMLEFT", 0, -12)
-    frame.wageText = wageText
+    frame.rateRow = CreateStatRow(stats, controls, {
+        { label = L["全工"] },
+        { label = L["双工"] },
+        { label = L["半工"] },
+        { label = L["不分"] },
+        { label = L["分钱"], tooltip = L["当前参与工资分配的人数，不包含不分金成员。"] },
+    }, -42)
+    frame.subsidyRow = CreateStatRow(stats, controls, {
+        { label = TANK, tooltip = L["当前领取该项补贴的人数，可在“补贴分配”中调整领取人。"] },
+        { label = HEALS, tooltip = L["当前领取该项补贴的人数，可在“补贴分配”中调整领取人。"] },
+        { label = DAMAGE, tooltip = L["当前领取该项补贴的人数，可在“补贴分配”中调整领取人。"] },
+        { label = L["指挥"], tooltip = L["当前领取该项补贴的人数，可在“补贴分配”中调整领取人。"] },
+        { label = L["其他"], tooltip = L["当前领取该项补贴的人数，可在“补贴分配”中调整领取人。"] },
+    }, -76)
+    frame.incomeRow = CreateStatRow(stats, controls, {
+        { label = L["收入"], tooltip = L["装备、杂项等收入合计，不包含罚款。"], valueColor = "34D399" },
+        { label = L["罚款"], tooltip = L["罚款从对应玩家的工资中扣除，不计入总收入。"], valueColor = "F87171" },
+        { label = L["支出"], tooltipTitle = L["支出"], valueColor = "FBBF24", tooltipLines = function()
+            local result = BG.CalculateFenG(BG.FB1)
+            return { format(L["已分配：%s金，未分配：%s金"], BG.FormatFenGMoney(result.allocatedExpenses),
+                BG.FormatFenGMoney(result.unassignedExpenses)) }
+        end },
+        { label = L["毛收入"], tooltip = L["当前账本的总收入，不包含罚款。"] },
+        { label = L["净收入"], tooltip = L["总收入减去总支出后的可分配金额。"], valueColor = "38BDF8" },
+    }, -110)
+    frame.wageRow = CreateStatRow(stats, controls, {
+        { label = L["人均"] },
+        { label = L["全工"] },
+        { label = L["双工"] },
+        { label = L["半工"] },
+        { label = L["抹零"], tooltip = L["按当前分金单位取整后剩余的金额，不会在通报中显示。"] },
+    }, -144)
     local warningText = CreateText(stats, "", 13, "FF4040")
-    warningText:SetPoint("TOPLEFT", wageText, "BOTTOMLEFT", 0, -10)
+    warningText:SetPoint("TOPLEFT", frame.wageRow, "BOTTOMLEFT", 0, -10)
     warningText:SetPoint("RIGHT", controls, "LEFT", -10, 0)
     warningText:SetJustifyH("LEFT")
     warningText:SetWordWrap(true)
@@ -1512,19 +1589,16 @@ local function CreateFenGUI()
         for _, class in ipairs(CLASS_ORDER) do
             frame.classTexts[class]:SetText(result.classCounts[class] or 0)
         end
-        frame.rateText:SetText(format(L["全工：%s人    双工：%s人    半工：%s人    不分金：%s人    实际分钱：%s人"],
-            result.rateCounts[1], result.rateCounts[2], result.rateCounts[0.5], result.rateCounts[0], result.participants))
-        frame.subsidyText:SetText(format(L["坦克补贴：%s人    治疗补贴：%s人    输出补贴：%s人    指挥补贴：%s人    其他补贴：%s人"],
-            result.subsidyCounts.T, result.subsidyCounts.N, result.subsidyCounts.D, result.subsidyCounts.LEADER,
-            result.subsidyCounts.OTHER))
-        frame.incomeText:SetText(format(L["收入：物品%s    罚款（工资内扣）：%s    支出：%s（未分配%s）    毛收入：%s  净收入：%s"],
-            BG.FormatFenGMoney(result.itemIncome), BG.FormatFenGMoney(result.fineIncome),
-            BG.FormatFenGMoney(result.totalExpenses), BG.FormatFenGMoney(result.unassignedExpenses),
-            BG.FormatFenGMoney(result.totalIncome), BG.FormatFenGMoney(result.netIncome)))
-        frame.wageText:SetText(format(L["理论人均：%s    全工：%s    双工：%s    半工：%s    抹零余款：%s"],
-            BG.FormatFenGMoney(result.theoreticalWage), BG.FormatFenGMoney(result.wages[1]),
+        frame.rateRow:SetValues({ result.rateCounts[1], result.rateCounts[2], result.rateCounts[0.5],
+            result.rateCounts[0], result.participants })
+        frame.subsidyRow:SetValues({ result.subsidyCounts.T, result.subsidyCounts.N, result.subsidyCounts.D,
+            result.subsidyCounts.LEADER, result.subsidyCounts.OTHER })
+        frame.incomeRow:SetValues({ BG.FormatFenGMoney(result.itemIncome), BG.FormatFenGMoney(result.fineIncome),
+            BG.FormatFenGMoney(result.totalExpenses), BG.FormatFenGMoney(result.totalIncome),
+            BG.FormatFenGMoney(result.netIncome) })
+        frame.wageRow:SetValues({ BG.FormatFenGMoney(result.theoreticalWage), BG.FormatFenGMoney(result.wages[1]),
             BG.FormatFenGMoney(result.wages[2]), BG.FormatFenGMoney(result.wages[0.5]),
-            BG.FormatFenGMoney(result.remainder)))
+            BG.FormatFenGMoney(result.remainder) })
         frame.warningText:SetText(table.concat(result.warnings, "\n"))
         frame.freeze:SetText(result.db.frozen and L["更新冻结"] or L["冻结队伍信息"])
         frame.unfreeze:SetShown(result.db.frozen)
