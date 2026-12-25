@@ -728,23 +728,33 @@ function BG.GetFenGReport()
     if options.broadcastPlayers then
         AddReportLine(messages, BG.STC_w1(L["———个人分金明细———"]))
         for _, player in ipairs(result.players) do
-            if player.fine > 0 then
-                AddReportLine(messages, BG.STC_b1(format(L["%s：工资%s - 罚款%s + 补贴%s = %s金"], BG.SPN(player.name),
-                    BG.FormatFenGMoney(player.wage), BG.FormatFenGMoney(player.fine),
-                    BG.FormatFenGMoney(player.subsidies), BG.FormatFenGMoney(player.total))))
-            else
-                AddReportLine(messages, BG.STC_b1(format(L["%s：工资%s + 补贴%s = %s金"], BG.SPN(player.name),
-                    BG.FormatFenGMoney(player.wage), BG.FormatFenGMoney(player.subsidies), BG.FormatFenGMoney(player.total))))
+            local details = {}
+            if player.subsidies > 0 then
+                tinsert(details, L["补贴"] .. BG.FormatFenGMoney(player.subsidies))
             end
+            if player.fine > 0 then
+                tinsert(details, L["罚款"] .. BG.FormatFenGMoney(player.fine))
+            end
+            local text = format("%s：%s金", BG.SPN(player.name), BG.FormatFenGMoney(player.total))
+            if #details > 0 then
+                text = text .. format("（%s）", table.concat(details, " "))
+            end
+            AddReportLine(messages, BG.STC_b1(text))
         end
     end
     return messages
 end
 
 function BG.SendFenGReport()
-    if BG.IsErrorSendChannel() then return end
     local messages = BG.GetFenGReport()
-    if messages then BG.SendMsgToRaid(messages) end
+    for _, group in ipairs(messages) do
+        for index, text in ipairs(group) do
+            group[index] = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+        end
+    end
+    BG.After(.2, function()
+        BG.SendMsgToRaid(messages)
+    end)
 end
 
 StaticPopupDialogs["BiaoGe_FenG_ReTrade"] = {
@@ -1491,7 +1501,13 @@ local function CreateFenGUI()
     send:SetSize(90, 25)
     send:SetPoint("BOTTOMLEFT", 30, 72)
     send:SetText(AddTexture("interface/common/voicechat-speaker") .. L["发送到"])
-    send:SetScript("OnClick", function()
+    send:SetScript("OnClick", function(self)
+        BG.FrameHide(0)
+        if BG.IsErrorSendChannel() then return end
+        self:SetEnabled(false)
+        C_Timer.After(3, function()
+            self:SetEnabled(true)
+        end)
         BG.SendFenGReport()
         BG.PlaySound(1)
     end)

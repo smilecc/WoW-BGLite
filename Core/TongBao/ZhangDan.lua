@@ -90,7 +90,7 @@ function BG.IsErrorSendChannel()
         BG.PlaySound(1)
         return true
     end
-    if (channel == "SAY" or channel == "YELL") and not IsInInstance() then
+    if channel == "YELL" and not IsInInstance() then
         BG.SendSystemMessage(L["该频道需在副本内才能通报。"])
         BG.PlaySound(1)
         return true
